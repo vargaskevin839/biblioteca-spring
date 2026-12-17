@@ -1,0 +1,2063 @@
+{
+  "info": {
+    "_postman_id": "5c55d336-20c3-5d14-bec1-173dd0e0065b",
+    "name": "API Biblioteca - Casos de prueba",
+    "description": "Casos funcionales (CP) y negativos/valores límite (PN). Ejecutar en orden: los casos guardan ids en variables de colección.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('RNF: responde en menos de 2 segundos', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+          "if (pm.response.code >= 400) {",
+          "  pm.test('Formato de error uniforme', () => {",
+          "    const j = pm.response.json();",
+          "    pm.expect(j).to.include.keys('timestamp', 'status', 'error', 'mensaje', 'ruta');",
+          "    pm.expect(j.status).to.eql(pm.response.code);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Socios",
+      "item": [
+        {
+          "name": "CP-01 Crear socio válido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-01: responde HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) { const json = pm.response.json(); pm.collectionVariables.set('socioId', json.id); }",
+                  "if (pm.response.code < 300) { const json = pm.response.json(); pm.collectionVariables.set('socioEmail', json.email); }",
+                  "pm.test('CP-01: queda activo por defecto', () => pm.expect(pm.response.json().activo).to.eql(true));",
+                  "pm.test('CP-01: devuelve cabecera Location', () => pm.response.to.have.header('Location'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('documentoNuevo', String(Date.now()).slice(-10));",
+                  "pm.collectionVariables.set('emailNuevo', 'qa' + Date.now() + '@correo.com');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/socios",
+            "description": "Crear socio válido",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Camila Rojas\",\n  \"documento\": \"{{documentoNuevo}}\",\n  \"email\": \"{{emailNuevo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CP-02 Listar socios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-02: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-02: devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/socios",
+            "description": "Listar socios",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-03 Buscar socio por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-03: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-03: devuelve el socio pedido', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('socioId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/socios/{{socioId}}",
+            "description": "Buscar socio por id",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-04 Actualizar nombre del socio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-04: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-04: guarda el nuevo nombre', () => pm.expect(pm.response.json().nombre).to.eql('Camila Rojas Pérez'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/socios/{{socioId}}",
+            "description": "Actualizar nombre del socio",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Camila Rojas Pérez\",\n  \"documento\": \"{{documentoNuevo}}\",\n  \"email\": \"{{socioEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Libros",
+      "item": [
+        {
+          "name": "CP-05 Crear libro válido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-05: responde HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) { const json = pm.response.json(); pm.collectionVariables.set('libroId', json.id); }",
+                  "if (pm.response.code < 300) { const json = pm.response.json(); pm.collectionVariables.set('libroIsbn', json.isbn); }",
+                  "pm.test('CP-05: todos los ejemplares quedan disponibles', () => pm.expect(pm.response.json().ejemplaresDisponibles).to.eql(2));",
+                  "pm.test('CP-05: un libro se presta 14 días', () => pm.expect(pm.response.json().diasMaximoPrestamo).to.eql(14));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('isbnNuevo', '978' + String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Crear libro válido",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Refactoring\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{isbnNuevo}}\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CP-06 Listar libros",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-06: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-06: devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Listar libros",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-07 Buscar libro por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-07: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-07: devuelve el libro pedido', () => pm.expect(pm.response.json().titulo).to.eql('Refactoring'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/libros/{{libroId}}",
+            "description": "Buscar libro por id",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-08 Actualizar libro (ejemplares de 2 a 3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-08: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-08: recalcula los disponibles', () => pm.expect(pm.response.json().ejemplaresDisponibles).to.eql(3));",
+                  "pm.test('CP-08: guarda el nuevo título', () => pm.expect(pm.response.json().titulo).to.eql('Refactoring 2nd Edition'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/libros/{{libroId}}",
+            "description": "Actualizar libro (ejemplares de 2 a 3)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Refactoring 2nd Edition\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{libroIsbn}}\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Revistas",
+      "item": [
+        {
+          "name": "CP-09 Crear revista válida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-09: responde HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) { const json = pm.response.json(); pm.collectionVariables.set('revistaId', json.id); }",
+                  "pm.test('CP-09: una revista se presta 5 días', () => pm.expect(pm.response.json().diasMaximoPrestamo).to.eql(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/revistas",
+            "description": "Crear revista válida",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Muy Interesante\",\n  \"editorial\": \"Editorial Televisa\",\n  \"numeroEdicion\": 512,\n  \"anioPublicacion\": 2025,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CP-10 Listar revistas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-10: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-10: devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/revistas",
+            "description": "Listar revistas",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-11 Actualizar revista (nueva edición)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-11: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-11: guarda la nueva edición', () => pm.expect(pm.response.json().numeroEdicion).to.eql(513));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/revistas/{{revistaId}}",
+            "description": "Actualizar revista (nueva edición)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Muy Interesante\",\n  \"editorial\": \"Editorial Televisa\",\n  \"numeroEdicion\": 513,\n  \"anioPublicacion\": 2025,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Catálogo",
+      "item": [
+        {
+          "name": "CP-12 Catálogo completo con ambos tipos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-12: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-12: incluye libros y revistas', () => { const tipos = pm.response.json().map(m => m.tipo); pm.expect(tipos).to.include('LIBRO'); pm.expect(tipos).to.include('REVISTA'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/materiales",
+            "description": "Catálogo completo con ambos tipos",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-13 Catálogo solo disponibles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-13: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-13: todos tienen ejemplares', () => pm.response.json().forEach(m => pm.expect(m.ejemplaresDisponibles).to.be.above(0)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/materiales?disponibles=true",
+            "description": "Catálogo solo disponibles",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Préstamos",
+      "item": [
+        {
+          "name": "CP-14 Prestar libro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-14: responde HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) { const json = pm.response.json(); pm.collectionVariables.set('prestamoId', json.id); }",
+                  "function dias(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }",
+                  "pm.test('CP-14: fecha límite = préstamo + 14 días', () => { const j = pm.response.json(); pm.expect(dias(j.fechaPrestamo, j.fechaLimite)).to.eql(14); });",
+                  "pm.test('CP-14: queda ACTIVO', () => pm.expect(pm.response.json().estado).to.eql('ACTIVO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/prestamos",
+            "description": "Prestar libro",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"socioId\": {{socioId}},\n  \"materialId\": {{libroId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CP-15 Prestar revista",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-15: responde HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) { const json = pm.response.json(); pm.collectionVariables.set('prestamoRevistaId', json.id); }",
+                  "function dias(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }",
+                  "pm.test('CP-15: fecha límite = préstamo + 5 días', () => { const j = pm.response.json(); pm.expect(dias(j.fechaPrestamo, j.fechaLimite)).to.eql(5); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/prestamos",
+            "description": "Prestar revista",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"socioId\": {{socioId}},\n  \"materialId\": {{revistaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CP-16 Listar préstamos activos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-16: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-16: todos están ACTIVO', () => pm.response.json().forEach(p => pm.expect(p.estado).to.eql('ACTIVO')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/prestamos?estado=ACTIVO",
+            "description": "Listar préstamos activos",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-17 Historial de préstamos del socio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-17: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-17: el socio tiene 2 préstamos', () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/socios/{{socioId}}/prestamos",
+            "description": "Historial de préstamos del socio",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-18 Devolver libro a tiempo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-18: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-18: queda DEVUELTO', () => pm.expect(pm.response.json().estado).to.eql('DEVUELTO'));",
+                  "pm.test('CP-18: sin retraso no hay multa', () => pm.expect(pm.response.json().multa).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/prestamos/{{prestamoId}}/devolucion",
+            "description": "Devolver libro a tiempo",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-19 Buscar préstamo por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-19: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-19: registra la fecha de devolución', () => pm.expect(pm.response.json().fechaDevolucion).to.not.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/prestamos/{{prestamoId}}",
+            "description": "Buscar préstamo por id",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-20 Eliminar préstamo devuelto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-20: responde HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/prestamos/{{prestamoId}}",
+            "description": "Eliminar préstamo devuelto",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Eliminación y documentación",
+      "item": [
+        {
+          "name": "CP-21 Crear socio temporal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-21: responde HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) { const json = pm.response.json(); pm.collectionVariables.set('socioTemporalId', json.id); }"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('documentoNuevo', String(Date.now()).slice(-10));",
+                  "pm.collectionVariables.set('emailNuevo', 'qa' + Date.now() + '@correo.com');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/socios",
+            "description": "Crear socio temporal",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Socio Temporal\",\n  \"documento\": \"{{documentoNuevo}}\",\n  \"email\": \"{{emailNuevo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CP-22 Eliminar socio sin préstamos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-22: responde HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/socios/{{socioTemporalId}}",
+            "description": "Eliminar socio sin préstamos",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-23 Consultar socio eliminado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-23: responde HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/socios/{{socioTemporalId}}",
+            "description": "Consultar socio eliminado",
+            "header": []
+          }
+        },
+        {
+          "name": "CP-24 Documentación OpenAPI (Swagger)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CP-24: responde HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CP-24: publica el título de la API', () => pm.expect(pm.response.json().info.title).to.eql('API Biblioteca'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v3/api-docs",
+            "description": "Documentación OpenAPI (Swagger)",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Negativas - datos inválidos (400)",
+      "item": [
+        {
+          "name": "PN-01 Libro con texto vacío",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-01: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-01: informa el error del campo titulo', () => pm.expect(pm.response.json().detalles).to.have.property('titulo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Libro con texto vacío",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"9780000000002\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-02 Libro con todos los campos nulos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-02: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-02: informa el error del campo titulo', () => pm.expect(pm.response.json().detalles).to.have.property('titulo'));",
+                  "pm.test('PN-02: informa el error del campo autor', () => pm.expect(pm.response.json().detalles).to.have.property('autor'));",
+                  "pm.test('PN-02: informa el error del campo isbn', () => pm.expect(pm.response.json().detalles).to.have.property('isbn'));",
+                  "pm.test('PN-02: informa el error del campo anioPublicacion', () => pm.expect(pm.response.json().detalles).to.have.property('anioPublicacion'));",
+                  "pm.test('PN-02: informa el error del campo numeroPaginas', () => pm.expect(pm.response.json().detalles).to.have.property('numeroPaginas'));",
+                  "pm.test('PN-02: informa el error del campo ejemplaresTotales', () => pm.expect(pm.response.json().detalles).to.have.property('ejemplaresTotales'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Libro con todos los campos nulos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": null,\n  \"autor\": null,\n  \"isbn\": null,\n  \"anioPublicacion\": null,\n  \"numeroPaginas\": null,\n  \"ejemplaresTotales\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-03 Libro con ISBN de formato inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-03: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-03: informa el error del campo isbn', () => pm.expect(pm.response.json().detalles).to.have.property('isbn'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Libro con ISBN de formato inválido",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Refactoring\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"12345\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-04 JSON mal formado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-04: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-04: explica el error', () => pm.expect(pm.response.json().mensaje).to.eql('El cuerpo de la petición no es un JSON válido'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "JSON mal formado",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"titulo\": \"Sin cerrar\"",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-05 Id no numérico en la ruta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-05: responde HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/libros/abc",
+            "description": "Id no numérico en la ruta",
+            "header": []
+          }
+        },
+        {
+          "name": "PN-06 Socio con email inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-06: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-06: informa el error del campo email', () => pm.expect(pm.response.json().detalles).to.have.property('email'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('documentoNuevo', String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/socios",
+            "description": "Socio con email inválido",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Camila Rojas\",\n  \"documento\": \"{{documentoNuevo}}\",\n  \"email\": \"correo-sin-arroba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-07 Préstamo con socioId nulo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-07: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-07: informa el error del campo socioId', () => pm.expect(pm.response.json().detalles).to.have.property('socioId'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/prestamos",
+            "description": "Préstamo con socioId nulo",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"socioId\": null,\n  \"materialId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-08 Préstamo con socioId negativo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-08: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-08: informa el error del campo socioId', () => pm.expect(pm.response.json().detalles).to.have.property('socioId'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/prestamos",
+            "description": "Préstamo con socioId negativo",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"socioId\": -1,\n  \"materialId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-09 Filtro de estado inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-09: responde HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/prestamos?estado=PERDIDO",
+            "description": "Filtro de estado inexistente",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Valores límite",
+      "item": [
+        {
+          "name": "PN-10 Ejemplares = 0 (debajo del mínimo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-10: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-10: informa el error del campo ejemplaresTotales', () => pm.expect(pm.response.json().detalles).to.have.property('ejemplaresTotales'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('isbnNuevo', '978' + String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Ejemplares = 0 (debajo del mínimo)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Refactoring\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{isbnNuevo}}\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-11 Ejemplares = 1 (mínimo válido)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-11: responde HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) { const json = pm.response.json(); pm.collectionVariables.set('libroUnicoId', json.id); }"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('isbnNuevo', '978' + String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Ejemplares = 1 (mínimo válido)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Libro de un ejemplar\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{isbnNuevo}}\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-12 Ejemplares = 1000 (máximo válido)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-12: responde HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('isbnNuevo', '978' + String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Ejemplares = 1000 (máximo válido)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Refactoring\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{isbnNuevo}}\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-13 Ejemplares = 1001 (encima del máximo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-13: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-13: informa el error del campo ejemplaresTotales', () => pm.expect(pm.response.json().detalles).to.have.property('ejemplaresTotales'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('isbnNuevo', '978' + String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Ejemplares = 1001 (encima del máximo)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Refactoring\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{isbnNuevo}}\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 1001\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-14 Año 1449 (debajo del mínimo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-14: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-14: informa el error del campo anioPublicacion', () => pm.expect(pm.response.json().detalles).to.have.property('anioPublicacion'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('isbnNuevo', '978' + String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Año 1449 (debajo del mínimo)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Refactoring\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{isbnNuevo}}\",\n  \"anioPublicacion\": 1449,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-15 Año 1450 (mínimo válido)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-15: responde HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('isbnNuevo', '978' + String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Año 1450 (mínimo válido)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Refactoring\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{isbnNuevo}}\",\n  \"anioPublicacion\": 1450,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-16 Año siguiente al actual (futuro)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-16: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-16: informa el error del campo anioPublicacion', () => pm.expect(pm.response.json().detalles).to.have.property('anioPublicacion'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('isbnNuevo', '978' + String(Date.now()).slice(-10));",
+                  "pm.collectionVariables.set('anioFuturo', new Date().getFullYear() + 1);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Año siguiente al actual (futuro)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Refactoring\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{isbnNuevo}}\",\n  \"anioPublicacion\": {{anioFuturo}},\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-17 Título de 200 caracteres (máximo válido)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-17: responde HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('isbnNuevo', '978' + String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Título de 200 caracteres (máximo válido)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{isbnNuevo}}\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-18 Título de 201 caracteres (encima del máximo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-18: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-18: informa el error del campo titulo', () => pm.expect(pm.response.json().detalles).to.have.property('titulo'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('isbnNuevo', '978' + String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Título de 201 caracteres (encima del máximo)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{isbnNuevo}}\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-19 Documento de 5 dígitos (debajo del mínimo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-19: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-19: informa el error del campo documento', () => pm.expect(pm.response.json().detalles).to.have.property('documento'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('emailNuevo', 'qa' + Date.now() + '@correo.com');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/socios",
+            "description": "Documento de 5 dígitos (debajo del mínimo)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Camila Rojas\",\n  \"documento\": \"12345\",\n  \"email\": \"{{emailNuevo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-20 Documento de 13 dígitos (encima del máximo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-20: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-20: informa el error del campo documento', () => pm.expect(pm.response.json().detalles).to.have.property('documento'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('emailNuevo', 'qa' + Date.now() + '@correo.com');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/socios",
+            "description": "Documento de 13 dígitos (encima del máximo)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Camila Rojas\",\n  \"documento\": \"1234567890123\",\n  \"email\": \"{{emailNuevo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-21 Nombre de 2 caracteres (debajo del mínimo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-21: responde HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('PN-21: informa el error del campo nombre', () => pm.expect(pm.response.json().detalles).to.have.property('nombre'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('documentoNuevo', String(Date.now()).slice(-10));",
+                  "pm.collectionVariables.set('emailNuevo', 'qa' + Date.now() + '@correo.com');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/socios",
+            "description": "Nombre de 2 caracteres (debajo del mínimo)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Al\",\n  \"documento\": \"{{documentoNuevo}}\",\n  \"email\": \"{{emailNuevo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Negativas - no encontrado (404)",
+      "item": [
+        {
+          "name": "PN-22 Libro inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-22: responde HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('PN-22: indica qué no existe', () => pm.expect(pm.response.json().mensaje).to.eql('Libro con id 999999 no existe'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/libros/999999",
+            "description": "Libro inexistente",
+            "header": []
+          }
+        },
+        {
+          "name": "PN-23 Préstamo a socio inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-23: responde HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/prestamos",
+            "description": "Préstamo a socio inexistente",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"socioId\": 999999,\n  \"materialId\": {{libroId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-24 Devolver préstamo inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-24: responde HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/prestamos/999999/devolucion",
+            "description": "Devolver préstamo inexistente",
+            "header": []
+          }
+        },
+        {
+          "name": "PN-25 Ruta inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-25: responde HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/no-existe",
+            "description": "Ruta inexistente",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Negativas - conflictos de negocio (409)",
+      "item": [
+        {
+          "name": "PN-26 Libro con ISBN repetido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-26: responde HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Libro con ISBN repetido",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Refactoring\",\n  \"autor\": \"Martin Fowler\",\n  \"isbn\": \"{{libroIsbn}}\",\n  \"anioPublicacion\": 2018,\n  \"numeroPaginas\": 448,\n  \"ejemplaresTotales\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-27 Socio con email repetido en mayúsculas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-27: responde HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('documentoNuevo', String(Date.now()).slice(-10));",
+                  "pm.collectionVariables.set('socioEmailMayus', pm.collectionVariables.get('socioEmail').toUpperCase());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/socios",
+            "description": "Socio con email repetido en mayúsculas",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Camila Rojas\",\n  \"documento\": \"{{documentoNuevo}}\",\n  \"email\": \"{{socioEmailMayus}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-28 Prestar el único ejemplar (preparación)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-28: responde HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) { const json = pm.response.json(); pm.collectionVariables.set('prestamoUnicoId', json.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/prestamos",
+            "description": "Prestar el único ejemplar (preparación)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"socioId\": {{socioId}},\n  \"materialId\": {{libroUnicoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-29 Prestar material sin ejemplares",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-29: responde HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('PN-29: explica que no hay ejemplares', () => pm.expect(pm.response.json().mensaje).to.include('ejemplares'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/prestamos",
+            "description": "Prestar material sin ejemplares",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"socioId\": {{socioId}},\n  \"materialId\": {{libroUnicoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-30 Tercer préstamo activo del socio (límite)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-30: responde HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/prestamos",
+            "description": "Tercer préstamo activo del socio (límite)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"socioId\": {{socioId}},\n  \"materialId\": {{libroId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-31 Cuarto préstamo activo (supera el límite de 3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-31: responde HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('PN-31: explica el límite', () => pm.expect(pm.response.json().mensaje).to.include('máximo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/prestamos",
+            "description": "Cuarto préstamo activo (supera el límite de 3)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"socioId\": {{socioId}},\n  \"materialId\": {{libroId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-32 Eliminar libro con préstamos registrados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-32: responde HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/libros/{{libroId}}",
+            "description": "Eliminar libro con préstamos registrados",
+            "header": []
+          }
+        },
+        {
+          "name": "PN-33 Eliminar préstamo activo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-33: responde HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/prestamos/{{prestamoRevistaId}}",
+            "description": "Eliminar préstamo activo",
+            "header": []
+          }
+        },
+        {
+          "name": "PN-34 Desactivar socio con préstamos activos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-34: responde HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('documentoNuevo', String(Date.now()).slice(-10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/socios/{{socioId}}",
+            "description": "Desactivar socio con préstamos activos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Camila Rojas Pérez\",\n  \"documento\": \"{{documentoNuevo}}\",\n  \"email\": \"{{socioEmail}}\",\n  \"activo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PN-35 Devolver un préstamo ya devuelto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-35: responde HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({ url: pm.variables.get('baseUrl') + '/api/prestamos/' + pm.collectionVariables.get('prestamoUnicoId') + '/devolucion', method: 'PUT' }, () => {});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/prestamos/{{prestamoUnicoId}}/devolucion",
+            "description": "Devolver un préstamo ya devuelto",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Negativas - protocolo HTTP",
+      "item": [
+        {
+          "name": "PN-36 Método no permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-36: responde HTTP 405', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Método no permitido",
+            "header": []
+          }
+        },
+        {
+          "name": "PN-37 Content-Type no soportado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PN-37: responde HTTP 415', () => pm.response.to.have.status(415));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/libros",
+            "description": "Content-Type no soportado",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "texto plano",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
